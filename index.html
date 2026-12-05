@@ -1,0 +1,2332 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Pro — Powered by XCT</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            wa: {
+              teal: '#00a884',
+              tealDark: '#008069',
+              bgDark: '#0b141a',
+              panelDark: '#1c272e',
+              hoverDark: '#26343d',
+              outDark: '#005c4b',
+              inDark: '#202c33',
+              bgLight: '#f0f2f5',
+              panelLight: '#ffffff',
+              outLight: '#d9fdd3',
+              inLight: '#ffffff',
+              borderDark: '#222d34',
+              borderLight: '#e9edef',
+              mutedDark: '#8696a0',
+              mutedLight: '#667781',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; height: 100dvh; margin: 0; font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+    .wa-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .wa-scrollbar::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.35); border-radius: 3px; }
+    .wa-scrollbar::-webkit-scrollbar-track { background: transparent; }
+
+    .wallpaper-classic.dark-wp {
+      background-color: #0b141a;
+      background-image: radial-gradient(rgba(0, 168, 132, 0.08) 1px, transparent 1px), radial-gradient(rgba(255,255,255,0.03) 1px, #0b141a 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+    }
+    .wallpaper-classic.light-wp {
+      background-color: #efeae2;
+      background-image: radial-gradient(rgba(0,0,0,0.04) 1px, transparent 1px), radial-gradient(rgba(0,0,0,0.03) 1px, #efeae2 1px);
+      background-size: 32px 32px;
+      background-position: 0 0, 16px 16px;
+    }
+    .wallpaper-neon {
+      background: radial-gradient(circle at top right, rgba(0, 168, 132, 0.18), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(59, 130, 246, 0.14), transparent 45%), #090f14;
+    }
+    .wallpaper-royal {
+      background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.2), transparent 50%),
+                  radial-gradient(circle at bottom right, rgba(236, 72, 153, 0.14), transparent 50%), #0d0b18;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 168, 132, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 22px rgba(0, 168, 132, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(0, 168, 132, 0); }
+    }
+    .call-pulse { animation: pulseRing 1.8s infinite; }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-anim { animation: msgIn 0.2s ease-out; }
+
+    @keyframes eqBar {
+      0%, 100% { height: 6px; }
+      50% { height: 26px; }
+    }
+    .eq-bar { animation: eqBar 0.8s ease-in-out infinite; }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-bar:nth-child(4) { animation-delay: 0.45s; }
+    .eq-bar:nth-child(5) { animation-delay: 0.2s; }
+
+    @keyframes typingDot {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+      30% { transform: translateY(-4px); opacity: 1; }
+    }
+    .typing-dot:nth-child(1) { animation: typingDot 1.1s infinite 0s; }
+    .typing-dot:nth-child(2) { animation: typingDot 1.1s infinite 0.18s; }
+    .typing-dot:nth-child(3) { animation: typingDot 1.1s infinite 0.36s; }
+  </style>
+</head>
+<body class="bg-wa-bgLight dark:bg-wa-bgDark text-gray-900 dark:text-[#e9edef] select-none">
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- AUTH / PHONE + SMS VERIFICATION SCREEN -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#071015] via-[#0d1f1c] to-[#0b141a] p-4 overflow-y-auto">
+    <div class="absolute inset-0 pointer-events-none overflow-hidden">
+      <div class="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-wa-teal/15 blur-3xl"></div>
+      <div class="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-emerald-500/10 blur-3xl"></div>
+    </div>
+
+    <div class="relative w-full max-w-md bg-white/95 dark:bg-[#162127]/90 backdrop-blur-xl rounded-3xl shadow-[0_24px_70px_rgba(0,0,0,0.55)] border border-white/20 dark:border-white/10 overflow-hidden">
+      <div class="bg-gradient-to-r from-[#008069] via-[#00a884] to-[#059669] px-6 py-6 flex items-center justify-between text-white">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center shadow-inner">
+            <i data-lucide="message-circle" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight">WhatsApp Pro</h1>
+            <p class="text-xs text-white/85">SMS Doğrulamalı P2P Mesajlaşma</p>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-full bg-black/25 text-[10px] font-bold tracking-wider uppercase border border-white/20">XCT</span>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <!-- STEP 1: PROFILE & PHONE -->
+        <div id="auth-step-phone" class="space-y-4">
+          <div>
+            <h2 class="text-base font-semibold mb-1">Numaranızı Doğrulayın</h2>
+            <p class="text-xs text-wa-mutedLight dark:text-wa-mutedDark">
+              <strong>5 ile başlayan 10 haneli</strong> numaranıza SMS kodu gönderilecek; doğrulama sonrası <strong>waxct-5XXXXXXXXX</strong> kimliğiniz açılacaktır.
+            </p>
+          </div>
+
+          <div class="flex flex-col items-center gap-2.5">
+            <div class="relative">
+              <div id="reg-avatar-preview" class="w-20 h-20 rounded-full bg-wa-teal text-white flex items-center justify-center text-2xl font-bold shadow-[0_0_25px_rgba(0,168,132,0.45)] transition-all overflow-hidden">★</div>
+              <label class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-wa-teal hover:bg-wa-tealDark text-white flex items-center justify-center cursor-pointer shadow-lg border-2 border-white dark:border-[#162127]" title="Profil Fotoğrafı Seç">
+                <i data-lucide="camera" class="w-4 h-4"></i>
+                <input id="reg-photo-input" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+            <button type="button" id="clear-reg-photo-btn" class="hidden text-[11px] text-red-400 hover:underline">Fotoğrafı Kaldır</button>
+            <div class="flex gap-2.5">
+              <button type="button" data-color="#00a884" class="color-pick w-6 h-6 rounded-full bg-[#00a884] ring-2 ring-offset-2 ring-wa-teal transition"></button>
+              <button type="button" data-color="#3b82f6" class="color-pick w-6 h-6 rounded-full bg-[#3b82f6] transition"></button>
+              <button type="button" data-color="#8b5cf6" class="color-pick w-6 h-6 rounded-full bg-[#8b5cf6] transition"></button>
+              <button type="button" data-color="#ec4899" class="color-pick w-6 h-6 rounded-full bg-[#ec4899] transition"></button>
+              <button type="button" data-color="#f59e0b" class="color-pick w-6 h-6 rounded-full bg-[#f59e0b] transition"></button>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Telefon Numarası (5 ile başlayan 10 hane)</label>
+              <div class="flex items-center rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-[#0b141a]/80 px-3 py-2.5 focus-within:ring-2 focus-within:ring-wa-teal">
+                <span class="text-xs font-bold text-wa-teal pr-2.5 mr-2.5 border-r border-gray-300 dark:border-white/15 select-all">+90</span>
+                <input id="reg-phone-input" type="tel" inputmode="numeric" maxlength="10" placeholder="5XXXXXXXXX"
+                  class="w-full bg-transparent text-sm font-mono tracking-wider focus:outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-wa-mutedLight dark:placeholder:text-wa-mutedDark" />
+              </div>
+              <p id="reg-phone-hint" class="text-[11px] text-wa-mutedLight dark:text-wa-mutedDark mt-1">Örnek: 5321234567 (Sadece rakam, 5 ile başlamalı)</p>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Kullanıcı Adı</label>
+              <input id="reg-name-input" type="text" maxlength="30" placeholder="Kullanıcı adınızı belirleyin"
+                class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-[#0b141a]/80 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Durum / Hakkımda</label>
+              <input id="reg-about-input" type="text" maxlength="60" value="Müsait"
+                class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-[#0b141a]/80 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+            </div>
+          </div>
+
+          <div id="recaptcha-container" class="flex justify-center"></div>
+
+          <button id="send-sms-btn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#00a884] to-[#059669] hover:brightness-110 text-white font-semibold text-sm transition shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2">
+            <span>SMS Kodu Gönder</span>
+            <i data-lucide="send" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- STEP 2: 6-DIGIT OTP VERIFICATION -->
+        <div id="auth-step-otp" class="hidden space-y-4">
+          <div>
+            <h2 class="text-base font-semibold mb-1">SMS Doğrulama Kodu</h2>
+            <p class="text-xs text-wa-mutedLight dark:text-wa-mutedDark">
+              <span id="otp-target-phone" class="font-mono font-semibold text-wa-teal"></span> numarasına gönderilen 6 haneli kodu girin.
+            </p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">6 Haneli Kod</label>
+            <input id="otp-code-input" type="text" inputmode="numeric" maxlength="6" placeholder="••••••"
+              class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-[#0b141a]/80 px-4 py-3 text-center text-xl font-mono tracking-[0.45em] focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+          </div>
+
+          <button id="verify-otp-btn" type="button" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#00a884] to-[#059669] hover:brightness-110 text-white font-semibold text-sm transition shadow-lg shadow-emerald-900/30 flex items-center justify-center gap-2">
+            <span>Kodu Doğrula ve Giriş Yap</span>
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </button>
+
+          <div class="flex items-center justify-between text-xs pt-1">
+            <button id="change-phone-btn" type="button" class="text-wa-mutedLight dark:text-wa-mutedDark hover:text-wa-teal underline">
+              Numarayı Değiştir
+            </button>
+            <button id="resend-sms-btn" type="button" disabled class="text-wa-teal disabled:opacity-45 font-medium">
+              Tekrar Gönder (<span id="resend-timer">60</span>s)
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-gray-200 dark:border-white/10 text-center text-[11px] font-medium text-wa-mutedLight dark:text-wa-mutedDark">
+          Powered by <span class="text-wa-teal font-bold tracking-wide">XCT</span> · Firebase Auth
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div id="main-app" class="hidden h-[100dvh] w-full flex overflow-hidden bg-wa-bgLight dark:bg-wa-bgDark">
+
+    <!-- LEFT SIDEBAR -->
+    <aside id="sidebar-panel" class="w-full md:w-[385px] lg:w-[415px] flex-shrink-0 flex flex-col border-r border-wa-borderLight dark:border-wa-borderDark bg-white dark:bg-[#111b21] h-full">
+      <header class="h-[62px] px-4 bg-wa-bgLight dark:bg-wa-panelDark flex items-center justify-between flex-shrink-0 border-b border-wa-borderLight/50 dark:border-white/5">
+        <div class="flex items-center gap-3 cursor-pointer group" id="open-profile-btn" title="Profilim">
+          <div id="user-avatar" class="w-10 h-10 rounded-full bg-wa-teal text-white flex items-center justify-center font-bold text-sm shadow-md group-hover:scale-105 transition overflow-hidden"></div>
+          <div class="leading-tight">
+            <div id="user-name-header" class="text-sm font-semibold truncate max-w-[135px]"></div>
+            <div class="flex items-center gap-1.5 text-[11px] text-wa-mutedLight dark:text-wa-mutedDark">
+              <span id="peer-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+              <span id="peer-status-text">Bağlanıyor...</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="new-group-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-wa-mutedDark transition" title="Yeni Grup Oluştur">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </button>
+          <button id="new-chat-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-wa-mutedDark transition" title="Numara ile Yeni Sohbet">
+            <i data-lucide="message-square-plus" class="w-5 h-5"></i>
+          </button>
+          <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-wa-mutedDark transition" title="Tema Değiştir">
+            <i data-lucide="sun" class="w-5 h-5 hidden dark:block"></i>
+            <i data-lucide="moon" class="w-5 h-5 block dark:hidden"></i>
+          </button>
+          <button id="settings-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-wa-mutedDark transition" title="Ayarlar">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+          </button>
+          <button id="quick-logout-btn" class="p-2 rounded-full hover:bg-red-500/10 text-gray-600 dark:text-wa-mutedDark hover:text-red-500 transition" title="Giriş Ekranına Dön / Hesap Değiştir">
+            <i data-lucide="log-out" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-3 border-b border-wa-borderLight dark:border-wa-borderDark bg-white dark:bg-[#111b21] text-xs font-semibold">
+        <button data-tab="chats" class="nav-tab py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-wa-teal text-wa-teal transition">
+          <i data-lucide="messages-square" class="w-4 h-4"></i>
+          <span>Sohbetler</span>
+        </button>
+        <button data-tab="status" class="nav-tab py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-transparent text-wa-mutedLight dark:text-wa-mutedDark hover:text-gray-800 dark:hover:text-white transition">
+          <i data-lucide="circle-dashed" class="w-4 h-4"></i>
+          <span>Durum</span>
+        </button>
+        <button data-tab="calls" class="nav-tab py-2.5 flex items-center justify-center gap-1.5 border-b-2 border-transparent text-wa-mutedLight dark:text-wa-mutedDark hover:text-gray-800 dark:hover:text-white transition">
+          <i data-lucide="phone" class="w-4 h-4"></i>
+          <span>Aramalar</span>
+        </button>
+      </div>
+
+      <div id="search-container" class="p-2.5 space-y-2 border-b border-wa-borderLight dark:border-wa-borderDark">
+        <div class="flex items-center gap-2 bg-wa-bgLight dark:bg-wa-panelDark rounded-xl px-3 py-1.5">
+          <i data-lucide="search" class="w-4 h-4 text-wa-mutedLight dark:text-wa-mutedDark"></i>
+          <input id="search-input" type="text" placeholder="Ad, numara (5XX...) veya grup ara..."
+            class="w-full bg-transparent text-sm focus:outline-none placeholder:text-wa-mutedLight dark:placeholder:text-wa-mutedDark" />
+        </div>
+        <div class="flex items-center gap-1.5 text-[11px] font-medium">
+          <button data-filter="all" class="filter-pill px-3 py-1 rounded-full bg-wa-teal/20 text-wa-teal">Tümü</button>
+          <button data-filter="unread" class="filter-pill px-3 py-1 rounded-full bg-gray-100 dark:bg-wa-panelDark text-wa-mutedLight dark:text-wa-mutedDark hover:text-white">Okunmamış</button>
+          <button data-filter="groups" class="filter-pill px-3 py-1 rounded-full bg-gray-100 dark:bg-wa-panelDark text-wa-mutedLight dark:text-wa-mutedDark hover:text-white">Gruplar</button>
+        </div>
+      </div>
+
+      <div id="sidebar-list" class="flex-1 overflow-y-auto wa-scrollbar"></div>
+
+      <div class="px-4 py-2 border-t border-wa-borderLight dark:border-wa-borderDark flex items-center justify-between text-[11px] text-wa-mutedLight dark:text-wa-mutedDark bg-wa-bgLight/60 dark:bg-wa-panelDark/70">
+        <span>Powered by <strong class="text-wa-teal">XCT</strong></span>
+        <span class="px-2 py-0.5 rounded-full bg-wa-teal/15 text-wa-teal font-semibold">PRO v2.4</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT CHAT AREA -->
+    <main id="chat-panel" class="hidden md:flex flex-1 min-w-0 w-full flex-col h-full relative overflow-hidden">
+      <!-- Ongoing Call Return Banner (when minimized to chat) -->
+      <div id="ongoing-call-banner" class="hidden px-4 py-2.5 bg-gradient-to-r from-[#008069] to-[#00a884] text-white flex items-center justify-between flex-shrink-0 z-20 shadow-md">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+          <span id="call-banner-text" class="text-xs font-semibold truncate">Devam eden arama...</span>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <button id="return-to-call-btn" type="button" class="px-3 py-1 rounded-full bg-white/20 hover:bg-white/30 text-xs font-semibold transition">
+            Aramaya Dön
+          </button>
+          <button id="banner-end-call-btn" type="button" class="p-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white transition" title="Aramayı Bitir">
+            <i data-lucide="phone-off" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="empty-chat-state" class="flex-1 flex flex-col items-center justify-center p-8 text-center bg-wa-bgLight dark:bg-[#192329]">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-wa-teal/25 to-emerald-500/10 text-wa-teal flex items-center justify-center mb-5 shadow-lg border border-wa-teal/20">
+          <i data-lucide="message-circle" class="w-12 h-12"></i>
+        </div>
+        <h2 class="text-2xl font-semibold mb-2">WhatsApp Pro</h2>
+        <p class="text-sm text-wa-mutedLight dark:text-wa-mutedDark max-w-md mb-6 leading-relaxed">
+          Soldan bir sohbet seçin veya <strong>5 ile başlayan 10 haneli numara</strong> girerek yeni kişi ekleyin; gerçek zamanlı mesajlaşın, sesli ve görüntülü arama yapın.
+        </p>
+        <div class="inline-flex items-center gap-2 text-xs text-wa-mutedLight dark:text-wa-mutedDark bg-black/5 dark:bg-white/5 px-5 py-2.5 rounded-full border border-white/10">
+          <i data-lucide="shield-check" class="w-4 h-4 text-wa-teal"></i>
+          <span>Powered by <strong class="text-wa-teal">XCT</strong> · SMS Doğrulamalı P2P İletişim</span>
+        </div>
+      </div>
+
+      <div id="active-chat-view" class="hidden flex-1 min-w-0 w-full flex flex-col h-full overflow-hidden">
+        <header class="h-[62px] px-4 bg-wa-bgLight dark:bg-wa-panelDark border-b border-wa-borderLight dark:border-white/5 flex items-center justify-between flex-shrink-0 z-10">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="mobile-back-btn" class="md:hidden p-1.5 -ml-1.5 rounded-full hover:bg-black/5 dark:hover:bg-white/10">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div class="relative flex-shrink-0">
+              <div id="active-chat-avatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm shadow overflow-hidden"></div>
+              <span id="active-chat-online-dot" class="hidden absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-wa-bgLight dark:border-wa-panelDark"></span>
+            </div>
+            <div class="min-w-0">
+              <h3 id="active-chat-name" class="text-sm font-semibold truncate"></h3>
+              <p id="active-chat-status" class="text-xs text-wa-mutedLight dark:text-wa-mutedDark truncate"></p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button id="start-video-call-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-700 dark:text-[#aebac1] transition" title="Görüntülü Arama">
+              <i data-lucide="video" class="w-5 h-5"></i>
+            </button>
+            <button id="start-voice-call-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-700 dark:text-[#aebac1] transition" title="Sesli Arama">
+              <i data-lucide="phone" class="w-5 h-5"></i>
+            </button>
+            <button id="clear-chat-btn" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-700 dark:text-[#aebac1] transition" title="Sohbeti Temizle">
+              <i data-lucide="trash-2" class="w-5 h-5"></i>
+            </button>
+          </div>
+        </header>
+
+        <div id="messages-container" class="flex-1 overflow-y-auto wa-scrollbar p-4 md:px-10 space-y-2.5 wallpaper-classic dark-wp"></div>
+
+        <div id="typing-indicator" class="hidden px-6 py-1.5 text-xs text-wa-teal flex items-center gap-2 bg-transparent">
+          <div class="flex gap-1 items-center bg-white dark:bg-wa-inDark px-3 py-2 rounded-xl shadow">
+            <span class="w-1.5 h-1.5 rounded-full bg-wa-teal typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-wa-teal typing-dot"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-wa-teal typing-dot"></span>
+          </div>
+          <span id="typing-name" class="font-medium"></span>
+        </div>
+
+        <div id="reply-bar" class="hidden px-4 py-2 bg-wa-bgLight dark:bg-wa-panelDark border-t border-wa-borderLight dark:border-wa-borderDark flex items-center justify-between">
+          <div class="border-l-4 border-wa-teal pl-3 min-w-0">
+            <div id="reply-author" class="text-xs font-semibold text-wa-teal"></div>
+            <div id="reply-text" class="text-xs text-wa-mutedLight dark:text-wa-mutedDark truncate"></div>
+          </div>
+          <button id="cancel-reply-btn" class="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="emoji-picker" class="hidden absolute bottom-[68px] left-4 z-30 bg-white dark:bg-wa-panelDark border border-gray-200 dark:border-wa-hoverDark rounded-2xl shadow-2xl p-3 w-72">
+          <div class="grid grid-cols-8 gap-1 text-xl" id="emoji-grid"></div>
+        </div>
+
+        <footer class="min-h-[60px] w-full px-2 sm:px-3 py-2 bg-wa-bgLight dark:bg-wa-panelDark flex items-center gap-1.5 sm:gap-2 flex-shrink-0 border-t border-wa-borderLight/50 dark:border-white/5">
+          <button id="emoji-btn" class="p-2 flex-shrink-0 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-[#8696a0]" title="Emoji">
+            <i data-lucide="smile" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+          </button>
+          <label class="p-2 flex-shrink-0 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-[#8696a0] cursor-pointer" title="Fotoğraf Gönder">
+            <i data-lucide="image" class="w-5 h-5"></i>
+            <input id="image-upload-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <input id="message-input" type="text" placeholder="Bir mesaj yazın"
+            class="flex-1 min-w-0 w-full rounded-xl bg-white dark:bg-[#2a3942] px-3 sm:px-4 py-2.5 text-sm focus:outline-none placeholder:text-wa-mutedLight dark:placeholder:text-wa-mutedDark" />
+          <button id="voice-note-btn" class="p-2 flex-shrink-0 rounded-full hover:bg-black/5 dark:hover:bg-white/10 text-gray-600 dark:text-[#8696a0]" title="Sesli Mesaj Gönder">
+            <i data-lucide="mic" class="w-5 h-5"></i>
+          </button>
+          <button id="send-msg-btn" class="p-2.5 flex-shrink-0 rounded-full bg-wa-teal hover:bg-wa-tealDark text-white transition shadow-md" title="Gönder">
+            <i data-lucide="send" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+          </button>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- NEW CHAT MODAL -->
+  <div id="new-chat-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-wa-panelDark rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Numara ile Yeni Sohbet</h3>
+        <button id="close-new-chat-btn" class="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Telefon Numarası (5 ile başlayan 10 hane)</label>
+          <div class="flex items-center rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2.5 focus-within:ring-2 focus-within:ring-wa-teal">
+            <span class="text-xs font-bold text-wa-teal pr-2 mr-2 border-r border-gray-300 dark:border-white/15">+90</span>
+            <input id="new-contact-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="5XXXXXXXXX"
+              class="w-full bg-transparent text-sm font-mono tracking-wider focus:outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-wa-mutedLight dark:placeholder:text-wa-mutedDark" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Kişi Adı (İsteğe bağlı)</label>
+          <input id="new-contact-name" type="text" maxlength="30" placeholder="Örn: Ahmet"
+            class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+        </div>
+        <p class="text-[11px] text-wa-mutedLight dark:text-wa-mutedDark">Karşı tarafın 5 ile başlayan 10 haneli numarasını girerek bağlanın.</p>
+      </div>
+      <button id="create-chat-confirm-btn" class="w-full py-2.5 rounded-xl bg-wa-teal hover:bg-wa-tealDark text-white font-semibold text-sm transition">
+        Sohbeti Başlat
+      </button>
+    </div>
+  </div>
+
+  <!-- NEW GROUP MODAL -->
+  <div id="new-group-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-wa-panelDark rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Yeni Grup Oluştur</h3>
+        <button id="close-new-group-btn" class="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Grup Adı</label>
+          <input id="new-group-name" type="text" maxlength="35" placeholder="Grup adını belirleyin"
+            class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1.5">Kişilerden Seçin</label>
+          <div id="group-members-checklist" class="max-h-36 overflow-y-auto wa-scrollbar space-y-1.5 border border-gray-200 dark:border-white/10 rounded-xl p-2 bg-gray-50 dark:bg-wa-bgDark"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark mb-1">Ek Numaralar (5XXXXXXXXX)</label>
+          <input id="new-group-extra" type="text" placeholder="Örn: 5321112233, 5449998877"
+            class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+        </div>
+      </div>
+      <button id="create-group-confirm-btn" class="w-full py-2.5 rounded-xl bg-wa-teal hover:bg-wa-tealDark text-white font-semibold text-sm transition">
+        Grubu Oluştur
+      </button>
+    </div>
+  </div>
+
+  <!-- STATUS MODAL -->
+  <div id="status-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-wa-panelDark rounded-2xl shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Yeni Durum Paylaş</h3>
+        <button id="close-status-modal-btn" class="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <textarea id="status-text-input" rows="3" maxlength="140" placeholder="Durumunuza bir şeyler yazın..."
+        class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark p-3 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal"></textarea>
+      <button id="publish-status-btn" class="w-full py-2.5 rounded-xl bg-wa-teal hover:bg-wa-tealDark text-white font-semibold text-sm">
+        Durumu Yayınla
+      </button>
+    </div>
+  </div>
+
+  <!-- SETTINGS / PROFILE MODAL -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-wa-panelDark rounded-2xl shadow-2xl border border-gray-200 dark:border-white/10 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-semibold">Hesap & Gizlilik</h3>
+        <button id="close-settings-btn" class="p-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div id="settings-avatar-preview" class="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold text-lg overflow-hidden flex-shrink-0"></div>
+        <div class="space-y-1">
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-wa-teal/15 text-wa-teal text-xs font-semibold cursor-pointer hover:bg-wa-teal/25 transition">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+            <span>Profil Fotoğrafı</span>
+            <input id="settings-photo-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <button type="button" id="clear-settings-photo-btn" class="block text-[11px] text-red-400 hover:underline">Fotoğrafı Kaldır</button>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-gray-50 dark:bg-wa-bgDark space-y-1.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-wa-mutedLight dark:text-wa-mutedDark">SMS Doğrulanmış Numaranız</span>
+          <button id="copy-peer-id-btn" class="text-wa-teal hover:underline font-medium">Numarayı Kopyala</button>
+        </div>
+        <div id="settings-phone-display" class="font-mono text-sm font-semibold text-white select-text"></div>
+        <div id="settings-peer-id" class="font-mono text-[10px] text-wa-teal break-all select-text"></div>
+      </div>
+      <div class="space-y-2.5">
+        <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark">Görünen Ad</label>
+        <input id="settings-name-input" type="text" class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+        <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark">Hakkımda</label>
+        <input id="settings-about-input" type="text" class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal" />
+        <label class="block text-xs font-medium text-wa-mutedLight dark:text-wa-mutedDark">Sohbet Duvar Kağıdı</label>
+        <select id="wallpaper-select" class="w-full rounded-xl border border-gray-300 dark:border-white/10 bg-gray-50 dark:bg-wa-bgDark px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-wa-teal">
+          <option value="classic">Klasik WhatsApp</option>
+          <option value="neon">XCT Neon Karanlık</option>
+          <option value="royal">Mor Galaksi</option>
+        </select>
+        <label class="flex items-center justify-between pt-1 cursor-pointer">
+          <span class="text-xs font-medium">Okundu Bilgisi (Mavi Tik)</span>
+          <input id="read-receipts-toggle" type="checkbox" class="accent-[#00a884] w-4 h-4" />
+        </label>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button id="save-settings-btn" class="flex-1 py-2.5 rounded-xl bg-wa-teal hover:bg-wa-tealDark text-white text-sm font-semibold">Kaydet</button>
+        <button id="logout-btn" class="px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-500 text-sm font-semibold">Çıkış Yap</button>
+      </div>
+      <div class="text-center text-[11px] text-wa-mutedLight dark:text-wa-mutedDark pt-1">
+        Powered by <span class="text-wa-teal font-bold">XCT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE VOICE / VIDEO CALL OVERLAY -->
+  <div id="call-overlay" class="hidden fixed inset-0 z-[80] bg-[#070d12] text-white flex flex-col justify-between p-6">
+    <div id="call-bg-gradient" class="absolute inset-0 bg-gradient-to-b from-[#070d12]/80 via-[#0e1921]/70 to-[#070d12]/85 z-0"></div>
+    <video id="remote-video" autoplay playsinline class="hidden absolute inset-0 w-full h-full object-cover z-10 bg-transparent"></video>
+
+    <div class="relative z-20 flex items-center justify-between pt-2">
+      <button id="minimize-call-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur text-xs font-semibold transition border border-white/15">
+        <i data-lucide="message-square" class="w-4 h-4 text-wa-teal"></i>
+        <span>Sohbete Dön</span>
+      </button>
+
+      <div class="inline-flex items-center gap-1.5 text-xs text-white/80 bg-white/10 backdrop-blur px-3.5 py-1.5 rounded-full border border-white/10">
+        <i data-lucide="lock" class="w-3 h-3 text-wa-teal"></i>
+        <span>Uçtan uca şifreli · <strong class="text-wa-teal">XCT</strong></span>
+      </div>
+    </div>
+
+    <div class="relative z-10 text-center pt-2 space-y-1.5">
+      <h2 id="call-peer-name" class="text-2xl font-bold tracking-tight"></h2>
+      <p id="call-status-text" class="text-sm text-emerald-400 font-semibold"></p>
+    </div>
+
+    <div id="call-center-avatar-wrap" class="relative z-10 flex flex-col items-center justify-center my-auto gap-6">
+      <div id="call-avatar" class="w-32 h-32 rounded-full bg-wa-teal flex items-center justify-center text-4xl font-bold call-pulse shadow-2xl overflow-hidden"></div>
+      <div id="call-equalizer" class="flex items-end gap-1.5 h-8">
+        <span class="w-1.5 bg-wa-teal rounded-full eq-bar"></span>
+        <span class="w-1.5 bg-wa-teal rounded-full eq-bar"></span>
+        <span class="w-1.5 bg-wa-teal rounded-full eq-bar"></span>
+        <span class="w-1.5 bg-wa-teal rounded-full eq-bar"></span>
+        <span class="w-1.5 bg-wa-teal rounded-full eq-bar"></span>
+      </div>
+    </div>
+
+    <video id="local-video" autoplay muted playsinline class="hidden absolute bottom-28 right-5 w-32 h-44 md:w-44 md:h-60 object-cover rounded-2xl border-2 border-white/40 shadow-2xl z-30 -scale-x-100"></video>
+
+    <div class="relative z-20 flex flex-col items-center gap-4 pb-4">
+      <div id="incoming-call-controls" class="hidden flex items-center gap-8">
+        <button id="reject-call-btn" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-700 flex items-center justify-center shadow-lg transition">
+          <i data-lucide="phone-off" class="w-7 h-7"></i>
+        </button>
+        <button id="accept-call-btn" class="w-16 h-16 rounded-full bg-emerald-500 hover:bg-emerald-600 flex items-center justify-center shadow-lg transition call-pulse">
+          <i data-lucide="phone" class="w-7 h-7"></i>
+        </button>
+      </div>
+
+      <div id="active-call-controls" class="flex items-center gap-5 bg-white/10 backdrop-blur-xl border border-white/10 px-6 py-3 rounded-full shadow-2xl">
+        <button id="toggle-mic-btn" type="button" class="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition" title="Mikrofonu Kapat/Aç">
+          <i data-lucide="mic" class="w-5 h-5"></i>
+        </button>
+        <button id="toggle-cam-btn" type="button" class="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition" title="Kamerayı Kapat/Aç">
+          <i data-lucide="video" class="w-5 h-5"></i>
+        </button>
+        <button id="end-call-btn" type="button" class="w-14 h-12 rounded-full bg-red-600 hover:bg-red-700 flex items-center justify-center transition shadow-lg" title="Aramayı Bitir">
+          <i data-lucide="phone-off" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIREBASE PHONE AUTH (MODULE) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      RecaptchaVerifier,
+      signInWithPhoneNumber
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBJ9JnD-1f-9wV1pwa4lsXRsjSfFwp5M3Q",
+      authDomain: "xct-whatsapp-pro.firebaseapp.com",
+      projectId: "xct-whatsapp-pro",
+      storageBucket: "xct-whatsapp-pro.firebasestorage.app",
+      messagingSenderId: "806701130143",
+      appId: "1:806701130143:web:92cb97bd23f25da2165daa",
+      measurementId: "G-M6H3G4NZ6X"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    auth.languageCode = 'tr';
+
+    let recaptchaVerifier = null;
+    let confirmationResult = null;
+    let pendingProfile = null;
+    let resendInterval = null;
+
+    function ensureRecaptcha() {
+      if (!recaptchaVerifier) {
+        recaptchaVerifier = new RecaptchaVerifier(auth, 'recaptcha-container', {
+          size: 'normal',
+          callback: () => {},
+          'expired-callback': () => {
+            window.showToast?.('Güvenlik doğrulamasının süresi doldu, tekrar deneyin.', 'info');
+          }
+        });
+      }
+      return recaptchaVerifier;
+    }
+
+    function startResendTimer() {
+      const btn = document.getElementById('resend-sms-btn');
+      const span = document.getElementById('resend-timer');
+      let sec = 60;
+      btn.disabled = true;
+      span.textContent = sec;
+      if (resendInterval) clearInterval(resendInterval);
+      resendInterval = setInterval(() => {
+        sec--;
+        span.textContent = sec;
+        if (sec <= 0) {
+          clearInterval(resendInterval);
+          btn.disabled = false;
+          btn.textContent = 'Tekrar Gönder';
+        }
+      }, 1000);
+    }
+
+    async function requestSmsCode(isResend = false) {
+      const phone = window.cleanPhoneDigits(document.getElementById('reg-phone-input').value);
+      const name = document.getElementById('reg-name-input').value.trim();
+      const about = document.getElementById('reg-about-input').value.trim() || 'Müsait';
+
+      if (!window.isValidTenDigitPhone(phone)) {
+        window.showToast('Lütfen 5 ile başlayan 10 haneli geçerli bir numara girin (Örn: 5321234567).', 'error');
+        document.getElementById('reg-phone-input').focus();
+        return;
+      }
+      if (!name) {
+        window.showToast('Lütfen kullanıcı adınızı girin.', 'error');
+        document.getElementById('reg-name-input').focus();
+        return;
+      }
+
+      const sendBtn = document.getElementById('send-sms-btn');
+      const resendBtn = document.getElementById('resend-sms-btn');
+      sendBtn.disabled = true;
+      resendBtn.disabled = true;
+
+      try {
+        const verifier = ensureRecaptcha();
+        const e164Phone = `+90${phone}`;
+        pendingProfile = {
+          phone,
+          name,
+          about,
+          color: window.sanitizeColor(window.getRegColor?.()),
+          photo: window.sanitizeImageUrl(window.getRegPhoto?.())
+        };
+
+        confirmationResult = await signInWithPhoneNumber(auth, e164Phone, verifier);
+        document.getElementById('otp-target-phone').textContent = window.formatPhoneDisplay(phone);
+        document.getElementById('otp-code-input').value = '';
+        document.getElementById('auth-step-phone').classList.add('hidden');
+        document.getElementById('auth-step-otp').classList.remove('hidden');
+        document.getElementById('otp-code-input').focus();
+        startResendTimer();
+        window.showToast(isResend ? 'SMS kodu yeniden gönderildi.' : 'Doğrulama SMS kodu gönderildi.', 'success');
+      } catch (err) {
+        console.error(err);
+        let msg = 'SMS gönderilemedi. Firebase ayarlarını ve alan adını kontrol edin.';
+        if (err.code === 'auth/invalid-phone-number') msg = 'Geçersiz telefon numarası formatı.';
+        else if (err.code === 'auth/too-many-requests') msg = 'Çok fazla deneme yapıldı. Lütfen daha sonra tekrar deneyin.';
+        else if (err.code === 'auth/quota-exceeded') msg = 'Günlük SMS kotası aşıldı.';
+        else if (err.code === 'auth/unauthorized-domain') msg = 'Bu alan adı Firebase Authorized Domains listesinde değil.';
+        window.showToast(msg, 'error');
+        if (recaptchaVerifier) {
+          try { recaptchaVerifier.clear(); } catch (e) {}
+          recaptchaVerifier = null;
+        }
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    async function verifySmsCode() {
+      const code = (document.getElementById('otp-code-input').value || '').replace(/\D/g, '').trim();
+      if (!confirmationResult) {
+        window.showToast('Önce SMS kodu gönderin.', 'error');
+        return;
+      }
+      if (code.length < 6) {
+        window.showToast('Lütfen 6 haneli doğrulama kodunu girin.', 'error');
+        document.getElementById('otp-code-input').focus();
+        return;
+      }
+
+      const verifyBtn = document.getElementById('verify-otp-btn');
+      verifyBtn.disabled = true;
+
+      try {
+        await confirmationResult.confirm(code);
+        const prof = pendingProfile;
+        if (!prof) return;
+        const peerId = window.phoneToPeerId(prof.phone);
+        window.completeVerifiedLogin({
+          id: peerId,
+          peerId,
+          phone: prof.phone,
+          name: prof.name,
+          about: prof.about,
+          color: prof.color,
+          photo: prof.photo
+        });
+        window.showToast('Numaranız doğrulandı, hoş geldiniz!', 'success');
+      } catch (err) {
+        console.error(err);
+        let msg = 'Doğrulama kodu hatalı veya süresi dolmuş.';
+        if (err.code === 'auth/code-expired') msg = 'Kodun süresi doldu. Yeni kod isteyin.';
+        window.showToast(msg, 'error');
+      } finally {
+        verifyBtn.disabled = false;
+      }
+    }
+
+    document.getElementById('send-sms-btn').addEventListener('click', () => requestSmsCode(false));
+    document.getElementById('resend-sms-btn').addEventListener('click', () => requestSmsCode(true));
+    document.getElementById('verify-otp-btn').addEventListener('click', verifySmsCode);
+    document.getElementById('otp-code-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifySmsCode();
+    });
+    document.getElementById('change-phone-btn').addEventListener('click', () => {
+      confirmationResult = null;
+      document.getElementById('auth-step-otp').classList.add('hidden');
+      document.getElementById('auth-step-phone').classList.remove('hidden');
+    });
+
+    window.resetSmsAuthSteps = () => {
+      confirmationResult = null;
+      pendingProfile = null;
+      if (resendInterval) { clearInterval(resendInterval); resendInterval = null; }
+      document.getElementById('otp-code-input').value = '';
+      document.getElementById('auth-step-otp').classList.add('hidden');
+      document.getElementById('auth-step-phone').classList.remove('hidden');
+    };
+  </script>
+
+  <!-- CORE APP SCRIPT -->
+  <script>
+    const EMOJIS = ['😀','😂','😍','🥰','😎','🤔','🙌','👍','❤️','🔥','🎉','🙏','😭','😮','🥳','🚀','✨','💯','👋','🎧','📞','📹','💬','✅'];
+    const REACTIONS = ['❤️','👍','😂','🔥','😮'];
+    const MAX_IMAGE_BYTES = 2.5 * 1024 * 1024;
+    const CALL_TIMEOUT_MS = 30000;
+    const PHONE_REGEX = /^5\d{9}$/;
+
+    function createFreshState() {
+      return {
+        user: null,
+        theme: 'dark',
+        wallpaper: 'classic',
+        readReceipts: true,
+        chatFilter: 'all',
+        activeTab: 'chats',
+        activeChatId: null,
+        chats: [],
+        messages: {},
+        calls: [],
+        statuses: []
+      };
+    }
+
+    let state = createFreshState();
+
+    let regColor = '#00a884';
+    let regPhoto = null;
+    let settingsTempPhoto = null;
+    let replyTo = null;
+    let peer = null;
+    const peerConnections = new Map();
+    let currentMediaCall = null;
+    let activeCallPeerId = null;
+    let activeCallPeerName = '';
+    let localStream = null;
+    let callTimerInterval = null;
+    let callTimeoutId = null;
+    let dialToneInterval = null;
+    let dialToneCtx = null;
+    let presenceInterval = null;
+    let isMicMuted = false;
+    let isCamOff = false;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let recordingStartTime = 0;
+
+    function cleanPhoneDigits(raw) {
+      let digits = String(raw || '').replace(/\D/g, '');
+      if (digits.startsWith('90') && digits.length === 12) {
+        digits = digits.slice(2);
+      }
+      if (digits.startsWith('0') && digits.length === 11) {
+        digits = digits.slice(1);
+      }
+      return digits.slice(0, 10);
+    }
+    function isValidTenDigitPhone(phone) {
+      return PHONE_REGEX.test(phone || '');
+    }
+    function formatPhoneDisplay(phone) {
+      if (!isValidTenDigitPhone(phone)) return phone || '';
+      return `+90 (${phone.slice(0, 3)}) ${phone.slice(3, 6)} ${phone.slice(6, 8)} ${phone.slice(8, 10)}`;
+    }
+    function phoneToPeerId(phone) {
+      const cleaned = cleanPhoneDigits(phone);
+      return cleaned ? `waxct-${cleaned}` : '';
+    }
+    function extractPhoneFromPeerId(peerId) {
+      const match = String(peerId || '').match(/^(?:waxct-)?(5\d{9})(?:-|$)/);
+      return match ? match[1] : '';
+    }
+    function slugifyName(name) {
+      const map = { 'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','Ç':'c','Ğ':'g','İ':'i','Ö':'o','Ş':'s','Ü':'u' };
+      return (name || '')
+        .split('').map(c => map[c] || c).join('')
+        .toLowerCase().trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'kullanici';
+    }
+    function normalizePeerId(input) {
+      const phone = cleanPhoneDigits(input);
+      if (isValidTenDigitPhone(phone)) {
+        return phoneToPeerId(phone);
+      }
+      const trimmed = (input || '').trim().toLowerCase();
+      if (!trimmed) return '';
+      if (trimmed.startsWith('waxct-')) return trimmed;
+      return 'waxct-' + slugifyName(trimmed);
+    }
+    function sanitizeColor(color) {
+      return /^#[0-9a-fA-F]{6}$/.test(color || '') ? color : '#00a884';
+    }
+    function sanitizeImageUrl(url) {
+      if (!url || typeof url !== 'string') return null;
+      return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url) ? url : null;
+    }
+    function sanitizeAudioUrl(url) {
+      if (!url || typeof url !== 'string') return null;
+      return /^data:audio\/(webm|ogg|mp4|mpeg);base64,[A-Za-z0-9+/=]+$/i.test(url) ? url : null;
+    }
+
+    window.cleanPhoneDigits = cleanPhoneDigits;
+    window.isValidTenDigitPhone = isValidTenDigitPhone;
+    window.formatPhoneDisplay = formatPhoneDisplay;
+    window.phoneToPeerId = phoneToPeerId;
+    window.sanitizeColor = sanitizeColor;
+    window.sanitizeImageUrl = sanitizeImageUrl;
+    window.getRegColor = () => regColor;
+    window.getRegPhoto = () => regPhoto;
+    window.completeVerifiedLogin = (verifiedUser) => {
+      state.user = verifiedUser;
+      initApp();
+    };
+
+    function getInitials(name) {
+      if (!name) return '★';
+      const parts = name.trim().split(/\s+/);
+      return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    }
+    function renderAvatarContent(name, photo) {
+      const safePhoto = sanitizeImageUrl(photo);
+      if (safePhoto) {
+        return `<img src="${safePhoto}" alt="${escapeHtml(name || 'Avatar')}" class="w-full h-full object-cover" />`;
+      }
+      return escapeHtml(getInitials(name));
+    }
+    function readImageFile(file, maxBytes, cb) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('Lütfen geçerli bir görsel dosyası seçin.', 'error');
+        return;
+      }
+      if (file.size > maxBytes) {
+        showToast('Görsel boyutu en fazla 2.5 MB olabilir.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => cb(sanitizeImageUrl(reader.result));
+      reader.readAsDataURL(file);
+    }
+    function nowTime() {
+      return new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+    }
+    function escapeHtml(str) {
+      return (str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function renderTicks(status) {
+      if (status === 'read' && state.readReceipts) {
+        return `<span class="text-[#53bdeb] font-bold" title="Okundu">✓✓</span>`;
+      }
+      if (status === 'delivered' || status === 'read') {
+        return `<span class="text-wa-mutedLight dark:text-white/60 font-bold" title="İletildi">✓✓</span>`;
+      }
+      return `<span class="text-wa-mutedLight dark:text-white/50 font-bold" title="Gönderildi">✓</span>`;
+    }
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-wa-tealDark' : 'bg-wa-panelDark border border-white/10';
+      el.className = `${bg} text-white text-xs px-4 py-3 rounded-xl shadow-xl pointer-events-auto transition-all duration-300 backdrop-blur`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+    }
+    window.showToast = showToast;
+
+    // --- CLASSIC "DIIIT... DIIIT..." DIAL / RING TONE ---
+    function startDialTone() {
+      stopDialTone();
+      try {
+        dialToneCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const playDiit = () => {
+          if (!dialToneCtx || dialToneCtx.state === 'closed') return;
+          const now = dialToneCtx.currentTime;
+          const osc1 = dialToneCtx.createOscillator();
+          const osc2 = dialToneCtx.createOscillator();
+          const gain = dialToneCtx.createGain();
+
+          osc1.type = 'sine';
+          osc2.type = 'sine';
+          osc1.frequency.setValueAtTime(425, now);
+          osc2.frequency.setValueAtTime(450, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.09, now + 0.04);
+          gain.gain.setValueAtTime(0.09, now + 0.9);
+          gain.gain.linearRampToValueAtTime(0.001, now + 1.0);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(dialToneCtx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 1.02);
+          osc2.stop(now + 1.02);
+        };
+        playDiit();
+        dialToneInterval = setInterval(playDiit, 3200);
+      } catch (e) {}
+    }
+
+    function stopDialTone() {
+      if (dialToneInterval) {
+        clearInterval(dialToneInterval);
+        dialToneInterval = null;
+      }
+      if (dialToneCtx) {
+        try { dialToneCtx.close(); } catch (e) {}
+        dialToneCtx = null;
+      }
+    }
+
+    function createSilentStream() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = ctx.createMediaStreamDestination();
+        return dest.stream;
+      } catch (e) { return null; }
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      if (state.theme === 'dark') html.classList.add('dark');
+      else html.classList.remove('dark');
+      applyWallpaper();
+    }
+    function applyWallpaper() {
+      const mc = document.getElementById('messages-container');
+      if (!mc) return;
+      mc.classList.remove('wallpaper-classic', 'dark-wp', 'light-wp', 'wallpaper-neon', 'wallpaper-royal');
+      if (state.wallpaper === 'neon') mc.classList.add('wallpaper-neon');
+      else if (state.wallpaper === 'royal') mc.classList.add('wallpaper-royal');
+      else mc.classList.add('wallpaper-classic', state.theme === 'dark' ? 'dark-wp' : 'light-wp');
+    }
+    applyTheme();
+
+    function updateRegAvatarPreview() {
+      const preview = document.getElementById('reg-avatar-preview');
+      const nameVal = document.getElementById('reg-name-input').value.trim();
+      const phoneVal = document.getElementById('reg-phone-input').value.trim();
+      preview.style.backgroundColor = sanitizeColor(regColor);
+      preview.innerHTML = renderAvatarContent(nameVal || phoneVal, regPhoto);
+      document.getElementById('clear-reg-photo-btn').classList.toggle('hidden', !regPhoto);
+    }
+
+    function updateRegPhoneHint() {
+      const input = document.getElementById('reg-phone-input');
+      const hint = document.getElementById('reg-phone-hint');
+      const val = input.value;
+      if (!val) {
+        hint.textContent = 'Örnek: 5321234567 (Sadece rakam, 5 ile başlamalı)';
+        hint.className = 'text-[11px] text-wa-mutedLight dark:text-wa-mutedDark mt-1';
+      } else if (isValidTenDigitPhone(val)) {
+        hint.textContent = `Geçerli numara: ${formatPhoneDisplay(val)}`;
+        hint.className = 'text-[11px] text-emerald-400 mt-1 font-medium';
+      } else {
+        hint.textContent = 'Numara 5 ile başlamalı ve tam 10 haneli olmalıdır.';
+        hint.className = 'text-[11px] text-amber-400 mt-1';
+      }
+    }
+
+    document.querySelectorAll('.color-pick').forEach(btn => {
+      btn.addEventListener('click', () => {
+        regColor = sanitizeColor(btn.dataset.color);
+        updateRegAvatarPreview();
+        document.querySelectorAll('.color-pick').forEach(b => b.classList.remove('ring-2', 'ring-offset-2', 'ring-wa-teal'));
+        btn.classList.add('ring-2', 'ring-offset-2', 'ring-wa-teal');
+      });
+    });
+
+    document.getElementById('reg-photo-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      readImageFile(file, MAX_IMAGE_BYTES, (imgData) => {
+        regPhoto = imgData;
+        updateRegAvatarPreview();
+      });
+      e.target.value = '';
+    });
+
+    document.getElementById('clear-reg-photo-btn').addEventListener('click', () => {
+      regPhoto = null;
+      updateRegAvatarPreview();
+    });
+
+    document.getElementById('reg-phone-input').addEventListener('input', (e) => {
+      e.target.value = cleanPhoneDigits(e.target.value);
+      updateRegPhoneHint();
+      updateRegAvatarPreview();
+    });
+
+    document.getElementById('reg-name-input').addEventListener('input', updateRegAvatarPreview);
+    document.getElementById('reg-name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('send-sms-btn').click();
+    });
+    document.getElementById('reg-phone-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('send-sms-btn').click();
+    });
+
+    function clearPeerConnections() {
+      peerConnections.forEach((conn) => {
+        try { conn.close(); } catch (e) {}
+      });
+      peerConnections.clear();
+    }
+
+    function bindConnectionEvents(conn) {
+      peerConnections.set(conn.peer, conn);
+      conn.on('data', (payload) => {
+        if (!payload || typeof payload !== 'object') return;
+        handleIncomingPeerData(conn.peer, payload);
+      });
+      conn.on('close', () => {
+        if (peerConnections.get(conn.peer) === conn) {
+          peerConnections.delete(conn.peer);
+        }
+      });
+      conn.on('error', () => {
+        if (peerConnections.get(conn.peer) === conn) {
+          peerConnections.delete(conn.peer);
+        }
+      });
+    }
+
+    function initPeerJS() {
+      const dot = document.getElementById('peer-status-dot');
+      const txt = document.getElementById('peer-status-text');
+      clearPeerConnections();
+      if (peer) {
+        try { peer.destroy(); } catch (e) {}
+        peer = null;
+      }
+      if (typeof Peer === 'undefined' || !state.user) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'Yerel Mod';
+        return;
+      }
+      try {
+        peer = new Peer(state.user.peerId, {
+          debug: 0,
+          config: {
+            iceServers: [
+              { urls: 'stun:stun.l.google.com:19302' },
+              { urls: 'stun:stun1.l.google.com:19302' },
+              {
+                urls: 'turn:openrelay.metered.ca:80',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+              },
+              {
+                urls: 'turn:openrelay.metered.ca:443',
+                username: 'openrelayproject',
+                credential: 'openrelayproject'
+              }
+            ]
+          }
+        });
+        peer.on('open', () => {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          txt.textContent = `${state.user.phone} · P2P`;
+          if (presenceInterval) clearInterval(presenceInterval);
+          presenceInterval = setInterval(pingActiveChat, 15000);
+          broadcastProfileUpdate();
+        });
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            dot.className = 'w-2 h-2 rounded-full bg-red-500';
+            txt.textContent = 'Numara Aktif / Çakışma';
+            showToast(`${state.user.phone} numarası başka bir cihazda/sekmede zaten bağlı!`, 'error');
+            return;
+          }
+          if (err && err.type === 'peer-unavailable') {
+            if (activeCallPeerId) {
+              showToast('Aranan numara şu anda çevrimdışı.', 'error');
+              endCall(true);
+            }
+            if (state.activeChatId) {
+              const c = state.chats.find(x => x.id === state.activeChatId);
+              if (c && !c.isGroup) {
+                c.isOnline = false;
+                c.lastSeen = 'çevrimdışı';
+                updateActiveChatHeader(c);
+                renderSidebar();
+              }
+            }
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+            txt.textContent = 'Yerel Mod';
+          }
+        });
+        peer.on('connection', (conn) => {
+          bindConnectionEvents(conn);
+        });
+        peer.on('call', (incomingCall) => {
+          handleIncomingMediaCall(incomingCall);
+        });
+      } catch (e) {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'Yerel Mod';
+      }
+    }
+
+    function pingActiveChat() {
+      if (!peer || !peer.open || !state.activeChatId) return;
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat || chat.isGroup) return;
+      sendPeerPacket(chat.id, { type: 'ping' });
+    }
+
+    function getOrCreateConnection(targetPeerId, onReady) {
+      if (!peer || !peer.open || !targetPeerId) return null;
+      const existing = peerConnections.get(targetPeerId);
+      if (existing && existing.open) {
+        if (onReady) onReady(existing);
+        return existing;
+      }
+      try {
+        const conn = peer.connect(targetPeerId, { reliable: true });
+        bindConnectionEvents(conn);
+        if (onReady) {
+          conn.on('open', () => onReady(conn));
+        }
+        return conn;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function sendPeerPacket(targetPeerId, payload, onSent) {
+      if (!peer || !peer.open || !targetPeerId || !state.user) return;
+      const packet = {
+        ...payload,
+        senderName: state.user.name,
+        senderPhone: state.user.phone,
+        senderPhoto: sanitizeImageUrl(state.user.photo)
+      };
+      getOrCreateConnection(targetPeerId, (conn) => {
+        try {
+          conn.send(packet);
+          if (onSent) onSent();
+        } catch (e) {}
+      });
+    }
+
+    function broadcastProfileUpdate() {
+      if (!state.user) return;
+      state.chats.forEach(c => {
+        if (!c.isGroup) {
+          sendPeerPacket(c.id, { type: 'profile' });
+        }
+      });
+    }
+
+    function ensureContact(peerId, displayName, photo, phone) {
+      const cleanId = normalizePeerId(peerId);
+      const resolvedPhone = isValidTenDigitPhone(phone) ? phone : extractPhoneFromPeerId(cleanId);
+      let chat = state.chats.find(c => c.id === cleanId);
+      if (!chat) {
+        chat = {
+          id: cleanId,
+          phone: resolvedPhone,
+          name: displayName || (resolvedPhone ? formatPhoneDisplay(resolvedPhone) : cleanId),
+          color: '#00a884',
+          photo: sanitizeImageUrl(photo),
+          about: 'Aktif Kullanıcı',
+          isGroup: false,
+          isOnline: true,
+          unread: 0,
+          lastSeen: 'çevrimiçi'
+        };
+        state.chats.unshift(chat);
+        state.messages[cleanId] = state.messages[cleanId] || [];
+      } else {
+        if (resolvedPhone) chat.phone = resolvedPhone;
+        if (displayName && displayName !== chat.phone) chat.name = displayName;
+        if (photo !== undefined) chat.photo = sanitizeImageUrl(photo);
+      }
+      return chat;
+    }
+
+    function handleIncomingPeerData(fromPeerId, payload) {
+      const cleanId = normalizePeerId(fromPeerId);
+      const safePhone = cleanPhoneDigits(payload.senderPhone) || extractPhoneFromPeerId(cleanId);
+      const safeName = typeof payload.senderName === 'string' && payload.senderName.trim()
+        ? payload.senderName.slice(0, 50)
+        : (safePhone ? formatPhoneDisplay(safePhone) : cleanId);
+      const safePhoto = sanitizeImageUrl(payload.senderPhoto);
+      const chat = ensureContact(cleanId, safeName, safePhoto, safePhone);
+      chat.isOnline = true;
+      chat.lastSeen = 'çevrimiçi';
+
+      if (payload.type === 'ping') {
+        sendPeerPacket(cleanId, { type: 'pong' });
+        if (state.activeChatId === cleanId) updateActiveChatHeader(chat);
+        renderSidebar();
+      }
+      else if (payload.type === 'pong' || payload.type === 'profile') {
+        if (state.activeChatId === cleanId) {
+          updateActiveChatHeader(chat);
+          renderMessages();
+        }
+        renderSidebar();
+      }
+      else if (payload.type === 'read_ack') {
+        (state.messages[cleanId] || []).forEach(m => {
+          if (m.sender === 'me') m.status = 'read';
+        });
+        if (state.activeChatId === cleanId) renderMessages();
+        renderSidebar();
+      }
+      else if (payload.type === 'call_end') {
+        if (activeCallPeerId) {
+          showToast('Arama sonlandırıldı.', 'info');
+          endCall(true);
+        }
+      }
+      else if (payload.type === 'msg') {
+        const safeText = typeof payload.text === 'string' ? payload.text.slice(0, 4000) : '';
+        const safeImg = sanitizeImageUrl(payload.image);
+        const safeVoice = sanitizeAudioUrl(payload.voice);
+        const safeDuration = typeof payload.voiceDuration === 'string' ? payload.voiceDuration.slice(0, 10) : '0:01';
+
+        state.messages[cleanId].push({
+          id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          sender: 'them',
+          senderName: safeName,
+          text: safeText,
+          image: safeImg,
+          voice: safeVoice,
+          voiceDuration: safeDuration,
+          time: nowTime(),
+          status: 'read'
+        });
+        if (state.activeChatId === cleanId) {
+          if (state.readReceipts) sendPeerPacket(cleanId, { type: 'read_ack' });
+          renderMessages();
+        } else {
+          chat.unread = (chat.unread || 0) + 1;
+          showToast(`${safeName}: ${safeText || (safeImg ? 'Fotoğraf gönderdi' : safeVoice ? 'Sesli mesaj gönderdi' : 'Yeni mesaj')}`, 'info');
+        }
+        renderSidebar();
+      }
+      else if (payload.type === 'group_msg' && typeof payload.groupId === 'string') {
+        const grp = state.chats.find(c => c.id === payload.groupId && c.isGroup);
+        if (grp) {
+          const safeText = typeof payload.text === 'string' ? payload.text.slice(0, 4000) : '';
+          const safeImg = sanitizeImageUrl(payload.image);
+          const safeVoice = sanitizeAudioUrl(payload.voice);
+          const safeDuration = typeof payload.voiceDuration === 'string' ? payload.voiceDuration.slice(0, 10) : '0:01';
+          state.messages[grp.id] = state.messages[grp.id] || [];
+          state.messages[grp.id].push({
+            id: 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            sender: 'them',
+            senderName: safeName,
+            text: safeText,
+            image: safeImg,
+            voice: safeVoice,
+            voiceDuration: safeDuration,
+            time: nowTime(),
+            status: 'read'
+          });
+          if (state.activeChatId === grp.id) {
+            renderMessages();
+          } else {
+            grp.unread = (grp.unread || 0) + 1;
+            showToast(`${grp.name} · ${safeName}: ${safeText || 'Medya gönderdi'}`, 'info');
+          }
+          renderSidebar();
+        }
+      }
+    }
+
+    function initApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      const uAvatar = document.getElementById('user-avatar');
+      uAvatar.style.backgroundColor = sanitizeColor(state.user.color);
+      uAvatar.innerHTML = renderAvatarContent(state.user.name, state.user.photo);
+      document.getElementById('user-name-header').textContent = state.user.name;
+
+      applyWallpaper();
+      renderEmojiPicker();
+      renderSidebar();
+      if (state.activeChatId) openChat(state.activeChatId);
+      initPeerJS();
+      lucide.createIcons();
+    }
+
+    function renderEmojiPicker() {
+      const grid = document.getElementById('emoji-grid');
+      grid.innerHTML = EMOJIS.map(em => `<button type="button" class="emoji-item p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition">${em}</button>`).join('');
+      grid.querySelectorAll('.emoji-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById('message-input');
+          inp.value += btn.textContent;
+          inp.dispatchEvent(new Event('input'));
+          inp.focus();
+        });
+      });
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById('sidebar-list');
+      const query = document.getElementById('search-input').value.toLowerCase().trim();
+
+      if (state.activeTab === 'chats') {
+        let filtered = state.chats.filter(c =>
+          c.name.toLowerCase().includes(query) ||
+          c.id.toLowerCase().includes(query) ||
+          (c.phone && c.phone.includes(query))
+        );
+        if (state.chatFilter === 'unread') filtered = filtered.filter(c => (c.unread || 0) > 0);
+        if (state.chatFilter === 'groups') filtered = filtered.filter(c => c.isGroup);
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div class="p-8 text-center text-xs text-wa-mutedLight dark:text-wa-mutedDark">Henüz sohbet yok. 5 ile başlayan 10 haneli numarayla yeni sohbet başlatın.</div>`;
+          return;
+        }
+        list.innerHTML = filtered.map(chat => {
+          const msgs = state.messages[chat.id] || [];
+          const last = msgs[msgs.length - 1];
+          const previewBase = last ? (last.image ? '📷 Fotoğraf' : last.voice ? `🎤 Sesli mesaj (${last.voiceDuration || '0:01'})` : last.text) : (chat.phone ? formatPhoneDisplay(chat.phone) : 'Henüz mesaj yok');
+          const preview = (chat.isGroup && last && last.senderName && last.sender !== 'me')
+            ? `${last.senderName}: ${previewBase}`
+            : previewBase;
+          const time = last ? last.time : '';
+          const tickHtml = (last && last.sender === 'me') ? `<span class="mr-1 text-[11px]">${renderTicks(last.status)}</span>` : '';
+          const activeClass = state.activeChatId === chat.id ? 'bg-wa-bgLight dark:bg-wa-hoverDark' : 'hover:bg-gray-50 dark:hover:bg-wa-panelDark/70';
+          const safeColor = sanitizeColor(chat.color);
+
+          return `
+            <div data-chat-id="${escapeHtml(chat.id)}" class="chat-item flex items-center gap-3 px-4 py-3 cursor-pointer border-b border-wa-borderLight/50 dark:border-white/5 transition ${activeClass}">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 relative shadow-sm overflow-hidden" style="background:${safeColor}">
+                ${renderAvatarContent(chat.name, chat.photo)}
+                ${chat.isGroup
+                  ? `<span class="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-wa-panelDark text-[9px] flex items-center justify-center border border-white/30">👥</span>`
+                  : (chat.isOnline ? `<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-white dark:border-[#111b21]" title="Çevrimiçi"></span>` : '')}
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-semibold truncate">${escapeHtml(chat.name)}</span>
+                  <span class="text-[11px] text-wa-mutedLight dark:text-wa-mutedDark">${escapeHtml(time)}</span>
+                </div>
+                <div class="flex items-center justify-between mt-0.5">
+                  <span class="text-xs text-wa-mutedLight dark:text-wa-mutedDark truncate flex items-center">${tickHtml}${escapeHtml(preview)}</span>
+                  ${chat.unread > 0 ? `<span class="ml-2 px-1.5 py-0.5 text-[10px] font-bold bg-wa-teal text-white rounded-full">${chat.unread}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        list.querySelectorAll('.chat-item').forEach(el => {
+          el.addEventListener('click', () => openChat(el.dataset.chatId));
+        });
+      }
+      else if (state.activeTab === 'status') {
+        list.innerHTML = `
+          <div class="p-3">
+            <button id="add-status-btn" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-wa-panelDark transition text-left">
+              <div class="w-12 h-12 rounded-full flex items-center justify-center text-white font-bold relative overflow-hidden" style="background:${sanitizeColor(state.user.color)}">
+                ${renderAvatarContent(state.user.name, state.user.photo)}
+                <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-wa-teal text-white flex items-center justify-center text-xs font-bold border-2 border-white dark:border-wa-bgDark">+</span>
+              </div>
+              <div>
+                <div class="text-sm font-semibold">Durumum</div>
+                <div class="text-xs text-wa-mutedLight dark:text-wa-mutedDark">Durum güncellemesi paylaş</div>
+              </div>
+            </button>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-wa-teal px-3 pt-4 pb-2">Son Güncellemeler</div>
+            ${state.statuses.length === 0
+              ? `<div class="px-3 py-4 text-xs text-wa-mutedLight dark:text-wa-mutedDark">Henüz durum paylaşımı yok.</div>`
+              : state.statuses.map(s => `
+                <div class="flex items-center gap-3 p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-wa-panelDark">
+                  <div class="w-12 h-12 rounded-full p-0.5 ring-2 ring-wa-teal flex-shrink-0">
+                    <div class="w-full h-full rounded-full flex items-center justify-center text-white font-bold text-sm overflow-hidden" style="background:${sanitizeColor(s.color)}">${renderAvatarContent(s.name, s.photo)}</div>
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold">${escapeHtml(s.name)}</div>
+                    <div class="text-xs text-gray-700 dark:text-gray-300 truncate">${escapeHtml(s.text)}</div>
+                    <div class="text-[11px] text-wa-mutedLight dark:text-wa-mutedDark">${escapeHtml(s.time)}</div>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        `;
+        document.getElementById('add-status-btn').addEventListener('click', () => {
+          document.getElementById('status-modal').classList.remove('hidden');
+        });
+      }
+      else if (state.activeTab === 'calls') {
+        list.innerHTML = state.calls.length === 0
+          ? `<div class="p-8 text-center text-xs text-wa-mutedLight dark:text-wa-mutedDark">Henüz arama geçmişi yok.</div>`
+          : state.calls.map(c => `
+            <div class="flex items-center justify-between px-4 py-3 border-b border-wa-borderLight/50 dark:border-white/5 hover:bg-gray-50 dark:hover:bg-wa-panelDark/70">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-full bg-wa-teal/20 text-wa-teal flex items-center justify-center font-bold text-sm overflow-hidden">${renderAvatarContent(c.name, c.photo)}</div>
+                <div>
+                  <div class="text-sm font-semibold">${escapeHtml(c.name)}</div>
+                  <div class="text-xs text-wa-mutedLight dark:text-wa-mutedDark flex items-center gap-1">
+                    <span>${c.direction === 'incoming' ? '↙ Gelen' : '↗ Giden'}</span> · <span>${escapeHtml(c.time)}</span> · <span>${escapeHtml(c.duration)}</span>
+                  </div>
+                </div>
+              </div>
+              <button data-call-chat="${escapeHtml(c.chatId)}" data-call-type="${escapeHtml(c.type)}" class="recall-btn p-2 rounded-full text-wa-teal hover:bg-wa-teal/10 transition">
+                <i data-lucide="${c.type === 'video' ? 'video' : 'phone'}" class="w-5 h-5"></i>
+              </button>
+            </div>
+          `).join('');
+        list.querySelectorAll('.recall-btn').forEach(btn => {
+          btn.addEventListener('click', () => startCall(btn.dataset.callChat, btn.dataset.callType === 'video'));
+        });
+        lucide.createIcons();
+      }
+    }
+
+    function updateActiveChatHeader(chat) {
+      document.getElementById('active-chat-name').textContent = chat.name;
+      const statusEl = document.getElementById('active-chat-status');
+      const dotEl = document.getElementById('active-chat-online-dot');
+
+      if (chat.isGroup && chat.members) {
+        statusEl.textContent = chat.members.join(', ');
+        statusEl.className = 'text-xs text-wa-mutedLight dark:text-wa-mutedDark truncate';
+        dotEl.classList.add('hidden');
+      } else {
+        const online = !!chat.isOnline;
+        const phoneLabel = chat.phone ? formatPhoneDisplay(chat.phone) : '';
+        const stateLabel = online ? 'çevrimiçi' : (chat.lastSeen || 'çevrimdışı');
+        statusEl.textContent = phoneLabel ? `${phoneLabel} · ${stateLabel}` : stateLabel;
+        statusEl.className = online ? 'text-xs text-emerald-400 font-medium truncate' : 'text-xs text-wa-mutedLight dark:text-wa-mutedDark truncate';
+        dotEl.classList.toggle('hidden', !online);
+      }
+    }
+
+    function openChat(chatId) {
+      state.activeChatId = chatId;
+      const chat = state.chats.find(c => c.id === chatId);
+      if (!chat) return;
+      if (chat.unread > 0 && !chat.isGroup && state.readReceipts) {
+        sendPeerPacket(chat.id, { type: 'read_ack' });
+      }
+      chat.unread = 0;
+
+      document.getElementById('empty-chat-state').classList.add('hidden');
+      document.getElementById('active-chat-view').classList.remove('hidden');
+
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar-panel').classList.add('hidden');
+        document.getElementById('chat-panel').classList.remove('hidden');
+        document.getElementById('chat-panel').classList.add('flex');
+      }
+
+      const av = document.getElementById('active-chat-avatar');
+      av.style.backgroundColor = sanitizeColor(chat.color);
+      av.innerHTML = renderAvatarContent(chat.name, chat.photo);
+      updateActiveChatHeader(chat);
+      pingActiveChat();
+
+      renderSidebar();
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const container = document.getElementById('messages-container');
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      const msgs = state.messages[state.activeChatId] || [];
+
+      container.innerHTML = msgs.map(m => {
+        const isMe = m.sender === 'me';
+        const bubbleClass = isMe
+          ? 'ml-auto bg-wa-outLight dark:bg-wa-outDark rounded-tr-none'
+          : 'mr-auto bg-wa-inLight dark:bg-wa-inDark rounded-tl-none';
+        const safeImg = sanitizeImageUrl(m.image);
+        const safeVoice = sanitizeAudioUrl(m.voice);
+
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} group msg-anim">
+            <div class="relative max-w-[82%] md:max-w-[65%] px-3.5 py-2 rounded-2xl shadow-sm text-sm ${bubbleClass}">
+              ${chat && chat.isGroup && !isMe && m.senderName ? `
+                <div class="text-[11px] font-bold text-wa-teal mb-0.5">${escapeHtml(m.senderName)}</div>
+              ` : ''}
+              ${m.replyTo ? `
+                <div class="mb-1.5 p-2 rounded-lg bg-black/5 dark:bg-black/25 border-l-4 border-wa-teal text-xs">
+                  <div class="font-semibold text-wa-teal">${escapeHtml(m.replyTo.author)}</div>
+                  <div class="truncate opacity-80">${escapeHtml(m.replyTo.text)}</div>
+                </div>` : ''}
+              ${safeImg ? `<img src="${safeImg}" class="rounded-xl max-h-64 w-auto mb-1.5 object-cover" />` : ''}
+              ${safeVoice ? `
+                <div class="flex items-center gap-2 py-1">
+                  <audio controls src="${safeVoice}" class="h-8 max-w-[220px]"></audio>
+                  <span class="text-[11px] opacity-75">${escapeHtml(m.voiceDuration || '')}</span>
+                </div>` : ''}
+              ${m.text ? `<p class="whitespace-pre-wrap break-words leading-relaxed select-text">${escapeHtml(m.text)}</p>` : ''}
+              <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-wa-mutedLight dark:text-white/60">
+                <span>${escapeHtml(m.time)}</span>
+                ${isMe ? renderTicks(m.status || 'sent') : ''}
+              </div>
+              ${m.reaction ? `<span class="absolute -bottom-2.5 ${isMe ? 'left-2' : 'right-2'} px-1.5 py-0.5 rounded-full bg-white dark:bg-wa-panelDark shadow text-xs border border-black/5 dark:border-white/10">${escapeHtml(m.reaction)}</span>` : ''}
+
+              <div class="opacity-0 group-hover:opacity-100 absolute -top-7 ${isMe ? 'right-0' : 'left-0'} flex items-center gap-1 bg-white dark:bg-wa-panelDark px-2 py-1 rounded-full shadow-lg border border-black/5 dark:border-white/10 text-xs transition z-20">
+                ${REACTIONS.map(r => `<button data-react-id="${escapeHtml(m.id)}" data-emoji="${r}" class="react-btn hover:scale-125 transition">${r}</button>`).join('')}
+                <button data-reply-id="${escapeHtml(m.id)}" class="reply-msg-btn ml-1 pl-1 border-l border-white/15 hover:text-wa-teal" title="Yanıtla">↩</button>
+                <button data-del-id="${escapeHtml(m.id)}" class="del-msg-btn hover:text-red-500" title="Sil">✕</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.react-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = msgs.find(x => x.id === btn.dataset.reactId);
+          if (!msg) return;
+          msg.reaction = msg.reaction === btn.dataset.emoji ? null : btn.dataset.emoji;
+          renderMessages();
+        });
+      });
+
+      container.querySelectorAll('.del-msg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.messages[state.activeChatId] = msgs.filter(x => x.id !== btn.dataset.delId);
+          renderMessages();
+          renderSidebar();
+        });
+      });
+
+      container.querySelectorAll('.reply-msg-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = msgs.find(x => x.id === btn.dataset.replyId);
+          if (!msg) return;
+          replyTo = { author: msg.sender === 'me' ? 'Siz' : (msg.senderName || chat.name), text: msg.text || 'Medya' };
+          document.getElementById('reply-author').textContent = replyTo.author;
+          document.getElementById('reply-text').textContent = replyTo.text;
+          document.getElementById('reply-bar').classList.remove('hidden');
+          document.getElementById('message-input').focus();
+        });
+      });
+
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function sendMessage(text, extras = {}) {
+      if (!state.activeChatId) return;
+      const safeImg = sanitizeImageUrl(extras.image);
+      const safeVoice = sanitizeAudioUrl(extras.voice);
+      if (!text && !safeImg && !safeVoice) return;
+
+      const msgId = 'm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const msg = {
+        id: msgId,
+        sender: 'me',
+        text: text || '',
+        time: nowTime(),
+        status: 'sent',
+        replyTo: replyTo ? { ...replyTo } : null,
+        image: safeImg,
+        voice: safeVoice,
+        voiceDuration: extras.voiceDuration || null
+      };
+
+      state.messages[state.activeChatId] = state.messages[state.activeChatId] || [];
+      state.messages[state.activeChatId].push(msg);
+
+      replyTo = null;
+      document.getElementById('reply-bar').classList.add('hidden');
+      document.getElementById('message-input').value = '';
+      toggleSendMicButtons();
+
+      renderMessages();
+      renderSidebar();
+
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (chat && !chat.isGroup) {
+        sendPeerPacket(state.activeChatId, {
+          type: 'msg',
+          text,
+          image: safeImg,
+          voice: safeVoice,
+          voiceDuration: extras.voiceDuration || null
+        }, () => {
+          msg.status = 'delivered';
+          if (state.activeChatId === chat.id) renderMessages();
+          renderSidebar();
+        });
+      } else if (chat && chat.isGroup && Array.isArray(chat.memberPeerIds)) {
+        let sentAny = false;
+        chat.memberPeerIds.forEach(peerId => {
+          sendPeerPacket(peerId, {
+            type: 'group_msg',
+            groupId: chat.id,
+            text,
+            image: safeImg,
+            voice: safeVoice,
+            voiceDuration: extras.voiceDuration || null
+          }, () => {
+            sentAny = true;
+            msg.status = 'delivered';
+            if (state.activeChatId === chat.id) renderMessages();
+            renderSidebar();
+          });
+        });
+        if (!sentAny) {
+          renderSidebar();
+        }
+      }
+    }
+
+    function toggleSendMicButtons() {
+      const val = document.getElementById('message-input').value.trim();
+      const sendBtn = document.getElementById('send-msg-btn');
+      sendBtn.classList.toggle('opacity-60', !val);
+    }
+
+    async function acquireMediaStream(isVideo) {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          return await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+        } catch (err1) {
+          if (isVideo) {
+            try {
+              showToast('Kamera erişilemedi, sesli moda geçiliyor...', 'info');
+              return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } catch (err2) {}
+          }
+        }
+      }
+      showToast('Mikrofon/kamera izni yok, dinleme modunda bağlanılıyor.', 'info');
+      return createSilentStream();
+    }
+
+    function clearCallTimeout() {
+      if (callTimeoutId) {
+        clearTimeout(callTimeoutId);
+        callTimeoutId = null;
+      }
+    }
+
+    function syncMuteCamButtonVisuals() {
+      const micBtn = document.getElementById('toggle-mic-btn');
+      const camBtn = document.getElementById('toggle-cam-btn');
+
+      if (isMicMuted) {
+        micBtn.classList.remove('bg-white/15', 'hover:bg-white/25');
+        micBtn.classList.add('bg-red-600', 'hover:bg-red-700', 'text-white');
+      } else {
+        micBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+        micBtn.classList.add('bg-white/15', 'hover:bg-white/25', 'text-white');
+      }
+
+      if (isCamOff) {
+        camBtn.classList.remove('bg-white/15', 'hover:bg-white/25');
+        camBtn.classList.add('bg-red-600', 'hover:bg-red-700', 'text-white');
+      } else {
+        camBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+        camBtn.classList.add('bg-white/15', 'hover:bg-white/25', 'text-white');
+      }
+    }
+
+    function updateCallBanner() {
+      const banner = document.getElementById('ongoing-call-banner');
+      if (!activeCallPeerId || !document.getElementById('call-overlay').classList.contains('hidden')) {
+        banner.classList.add('hidden');
+        return;
+      }
+      const statusText = document.getElementById('call-status-text').textContent || 'Arama aktif';
+      document.getElementById('call-banner-text').textContent = `${activeCallPeerName} · ${statusText}`;
+      banner.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function minimizeCallToChat() {
+      if (!activeCallPeerId) return;
+      document.getElementById('call-overlay').classList.add('hidden');
+      if (state.activeChatId !== activeCallPeerId) {
+        openChat(activeCallPeerId);
+      }
+      updateCallBanner();
+    }
+
+    function restoreCallFromBanner() {
+      if (!activeCallPeerId) return;
+      document.getElementById('ongoing-call-banner').classList.add('hidden');
+      document.getElementById('call-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function startCall(chatId, isVideo) {
+      const chat = state.chats.find(c => c.id === chatId);
+      if (!chat) return;
+      if (chat.isGroup) {
+        showToast('Birebir P2P arama için bir kişi sohbeti seçin.', 'info');
+        return;
+      }
+      if (activeCallPeerId) {
+        showToast('Zaten aktif bir aramanız var.', 'info');
+        restoreCallFromBanner();
+        return;
+      }
+
+      activeCallPeerId = chat.id;
+      activeCallPeerName = chat.name;
+      openCallOverlay(chat.name, chat.color, chat.photo, 'Çalıyor...', false, isVideo);
+      startDialTone();
+
+      localStream = await acquireMediaStream(isVideo);
+      if (isVideo && localStream && localStream.getVideoTracks().length > 0) {
+        const lv = document.getElementById('local-video');
+        lv.srcObject = localStream;
+        lv.play().catch(() => {});
+        lv.classList.remove('hidden');
+      }
+
+      state.calls.unshift({
+        id: 'c_' + Date.now(),
+        chatId: chat.id,
+        name: chat.name,
+        photo: sanitizeImageUrl(chat.photo),
+        type: isVideo ? 'video' : 'voice',
+        direction: 'outgoing',
+        time: 'Az önce',
+        duration: 'Çalıyor...'
+      });
+
+      clearCallTimeout();
+      callTimeoutId = setTimeout(() => {
+        if (activeCallPeerId && !callTimerInterval) {
+          showToast('Arama yanıtlanmadı.', 'info');
+          endCall(false);
+        }
+      }, CALL_TIMEOUT_MS);
+
+      if (peer && peer.open && localStream) {
+        try {
+          currentMediaCall = peer.call(chat.id, localStream, {
+            metadata: {
+              isVideo,
+              callerName: state.user.name,
+              callerPhone: state.user.phone,
+              callerPhoto: sanitizeImageUrl(state.user.photo)
+            }
+          });
+          currentMediaCall.on('stream', (remoteStream) => {
+            clearCallTimeout();
+            stopDialTone();
+            attachRemoteStream(remoteStream, isVideo);
+            startCallTimer();
+          });
+          currentMediaCall.on('close', () => endCall(true));
+        } catch (e) {}
+      }
+    }
+
+    function handleIncomingMediaCall(incomingCall) {
+      currentMediaCall = incomingCall;
+      const cleanId = normalizePeerId(incomingCall.peer);
+      activeCallPeerId = cleanId;
+      const meta = incomingCall.metadata || {};
+      const safePhone = cleanPhoneDigits(meta.callerPhone) || extractPhoneFromPeerId(cleanId);
+      const safeCallerName = typeof meta.callerName === 'string' && meta.callerName.trim()
+        ? meta.callerName.slice(0, 50)
+        : (safePhone ? formatPhoneDisplay(safePhone) : cleanId);
+      const safeCallerPhoto = sanitizeImageUrl(meta.callerPhoto);
+      const chat = ensureContact(cleanId, safeCallerName, safeCallerPhoto, safePhone);
+      activeCallPeerName = chat.name;
+      const isVideo = !!meta.isVideo;
+
+      openCallOverlay(chat.name, chat.color, chat.photo, isVideo ? 'Gelen Görüntülü Arama' : 'Gelen Sesli Arama', true, isVideo);
+      startDialTone();
+
+      state.calls.unshift({
+        id: 'c_' + Date.now(),
+        chatId: chat.id,
+        name: chat.name,
+        photo: chat.photo,
+        type: isVideo ? 'video' : 'voice',
+        direction: 'incoming',
+        time: 'Az önce',
+        duration: '00:00'
+      });
+
+      document.getElementById('accept-call-btn').onclick = async () => {
+        stopDialTone();
+        document.getElementById('incoming-call-controls').classList.add('hidden');
+        document.getElementById('active-call-controls').classList.remove('hidden');
+        localStream = await acquireMediaStream(isVideo);
+        if (isVideo && localStream && localStream.getVideoTracks().length > 0) {
+          const lv = document.getElementById('local-video');
+          lv.srcObject = localStream;
+          lv.play().catch(() => {});
+          lv.classList.remove('hidden');
+        }
+        incomingCall.answer(localStream || undefined);
+        incomingCall.on('stream', (remoteStream) => {
+          attachRemoteStream(remoteStream, isVideo);
+          startCallTimer();
+        });
+        incomingCall.on('close', () => endCall(true));
+      };
+
+      document.getElementById('reject-call-btn').onclick = () => {
+        sendPeerPacket(cleanId, { type: 'call_end' });
+        if (state.calls[0]) state.calls[0].duration = 'Reddedildi';
+        incomingCall.close();
+        endCall(true);
+      };
+    }
+
+    function attachRemoteStream(stream, isVideo) {
+      const rv = document.getElementById('remote-video');
+      rv.srcObject = stream;
+      rv.play().catch(() => {});
+      if (isVideo && stream.getVideoTracks().length > 0) {
+        rv.classList.remove('hidden');
+        document.getElementById('call-bg-gradient').classList.add('hidden');
+        document.getElementById('call-center-avatar-wrap').classList.add('hidden');
+      }
+    }
+
+    function openCallOverlay(name, color, photo, statusText, isIncoming, isVideo) {
+      isMicMuted = false;
+      isCamOff = false;
+      syncMuteCamButtonVisuals();
+
+      document.getElementById('ongoing-call-banner').classList.add('hidden');
+      document.getElementById('call-peer-name').textContent = name;
+      document.getElementById('call-status-text').textContent = statusText;
+      const av = document.getElementById('call-avatar');
+      av.style.backgroundColor = sanitizeColor(color);
+      av.innerHTML = renderAvatarContent(name, photo);
+
+      document.getElementById('call-bg-gradient').classList.remove('hidden');
+      document.getElementById('call-center-avatar-wrap').classList.remove('hidden');
+      document.getElementById('remote-video').classList.add('hidden');
+      document.getElementById('local-video').classList.add('hidden');
+      document.getElementById('incoming-call-controls').classList.toggle('hidden', !isIncoming);
+      document.getElementById('active-call-controls').classList.toggle('hidden', isIncoming);
+      document.getElementById('toggle-cam-btn').classList.toggle('hidden', !isVideo);
+      document.getElementById('call-overlay').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function startCallTimer() {
+      let sec = 0;
+      if (callTimerInterval) clearInterval(callTimerInterval);
+      const statusEl = document.getElementById('call-status-text');
+      statusEl.textContent = '00:00';
+      if (state.calls[0]) state.calls[0].duration = '00:00';
+      callTimerInterval = setInterval(() => {
+        sec++;
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        statusEl.textContent = `${m}:${s}`;
+        if (state.calls[0]) state.calls[0].duration = `${m}:${s}`;
+        if (!document.getElementById('ongoing-call-banner').classList.contains('hidden')) {
+          document.getElementById('call-banner-text').textContent = `${activeCallPeerName} · ${m}:${s}`;
+        }
+      }, 1000);
+    }
+
+    function endCall(fromRemote = false) {
+      clearCallTimeout();
+      stopDialTone();
+      if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
+      if (!fromRemote && activeCallPeerId) {
+        sendPeerPacket(activeCallPeerId, { type: 'call_end' });
+      }
+      if (currentMediaCall) { try { currentMediaCall.close(); } catch (e) {} currentMediaCall = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      document.getElementById('local-video').srcObject = null;
+      document.getElementById('remote-video').srcObject = null;
+      document.getElementById('call-overlay').classList.add('hidden');
+      document.getElementById('ongoing-call-banner').classList.add('hidden');
+      activeCallPeerId = null;
+      activeCallPeerName = '';
+      isMicMuted = false;
+      isCamOff = false;
+      syncMuteCamButtonVisuals();
+      if (state.activeTab === 'calls') renderSidebar();
+    }
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+    });
+
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.activeTab = tab.dataset.tab;
+        document.querySelectorAll('.nav-tab').forEach(t => {
+          const active = t.dataset.tab === state.activeTab;
+          t.classList.toggle('border-wa-teal', active);
+          t.classList.toggle('text-wa-teal', active);
+          t.classList.toggle('border-transparent', !active);
+          t.classList.toggle('text-wa-mutedLight', !active);
+          t.classList.toggle('dark:text-wa-mutedDark', !active);
+        });
+        document.getElementById('search-container').classList.toggle('hidden', state.activeTab !== 'chats');
+        renderSidebar();
+      });
+    });
+
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        state.chatFilter = pill.dataset.filter;
+        document.querySelectorAll('.filter-pill').forEach(p => {
+          const active = p.dataset.filter === state.chatFilter;
+          p.className = active
+            ? 'filter-pill px-3 py-1 rounded-full bg-wa-teal/20 text-wa-teal'
+            : 'filter-pill px-3 py-1 rounded-full bg-gray-100 dark:bg-wa-panelDark text-wa-mutedLight dark:text-wa-mutedDark hover:text-white';
+        });
+        renderSidebar();
+      });
+    });
+
+    document.getElementById('search-input').addEventListener('input', renderSidebar);
+
+    document.getElementById('mobile-back-btn').addEventListener('click', () => {
+      document.getElementById('chat-panel').classList.add('hidden');
+      document.getElementById('sidebar-panel').classList.remove('hidden');
+    });
+
+    document.getElementById('message-input').addEventListener('input', toggleSendMicButtons);
+    document.getElementById('message-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage(e.target.value.trim());
+      }
+    });
+    document.getElementById('send-msg-btn').addEventListener('click', () => {
+      sendMessage(document.getElementById('message-input').value.trim());
+    });
+
+    document.getElementById('voice-note-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('voice-note-btn');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+        showToast('Tarayıcı ses kaydını desteklemiyor.', 'error');
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        recordedChunks = [];
+        recordingStartTime = Date.now();
+        mediaRecorder = new MediaRecorder(stream);
+        btn.classList.add('text-red-500', 'bg-red-500/10');
+        showToast('Ses kaydediliyor... Bitirmek için mikrofona tekrar basın.', 'info');
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+        };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          btn.classList.remove('text-red-500', 'bg-red-500/10');
+          const elapsedSec = Math.max(1, Math.round((Date.now() - recordingStartTime) / 1000));
+          const mins = String(Math.floor(elapsedSec / 60));
+          const secs = String(elapsedSec % 60).padStart(2, '0');
+          const durationStr = `${mins}:${secs}`;
+          const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          mediaRecorder = null;
+          recordedChunks = [];
+          if (blob.size === 0) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const safeAudio = sanitizeAudioUrl(reader.result);
+            if (safeAudio) sendMessage('', { voice: safeAudio, voiceDuration: durationStr });
+          };
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.start();
+      } catch (err) {
+        showToast('Mikrofon izni verilmedi.', 'error');
+      }
+    });
+
+    document.getElementById('image-upload-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      readImageFile(file, MAX_IMAGE_BYTES, (imgData) => {
+        if (imgData) sendMessage('', { image: imgData });
+      });
+      e.target.value = '';
+    });
+
+    document.getElementById('emoji-btn').addEventListener('click', () => {
+      document.getElementById('emoji-picker').classList.toggle('hidden');
+    });
+    document.getElementById('cancel-reply-btn').addEventListener('click', () => {
+      replyTo = null;
+      document.getElementById('reply-bar').classList.add('hidden');
+    });
+
+    document.getElementById('clear-chat-btn').addEventListener('click', () => {
+      if (!state.activeChatId) return;
+      state.messages[state.activeChatId] = [];
+      renderMessages();
+      renderSidebar();
+      showToast('Sohbet temizlendi.', 'info');
+    });
+
+    document.getElementById('new-chat-btn').addEventListener('click', () => {
+      document.getElementById('new-chat-modal').classList.remove('hidden');
+      document.getElementById('new-contact-phone').focus();
+    });
+    document.getElementById('close-new-chat-btn').addEventListener('click', () => {
+      document.getElementById('new-chat-modal').classList.add('hidden');
+    });
+    document.getElementById('new-contact-phone').addEventListener('input', (e) => {
+      e.target.value = cleanPhoneDigits(e.target.value);
+    });
+    document.getElementById('new-contact-phone').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('create-chat-confirm-btn').click();
+    });
+    document.getElementById('create-chat-confirm-btn').addEventListener('click', () => {
+      const phone = cleanPhoneDigits(document.getElementById('new-contact-phone').value);
+      const customName = document.getElementById('new-contact-name').value.trim();
+
+      if (!isValidTenDigitPhone(phone)) {
+        showToast('Lütfen 5 ile başlayan 10 haneli geçerli bir numara girin (Örn: 5321234567).', 'error');
+        document.getElementById('new-contact-phone').focus();
+        return;
+      }
+      if (state.user && phone === state.user.phone) {
+        showToast('Kendi numaranızla sohbet başlatamazsınız.', 'error');
+        return;
+      }
+
+      const peerId = phoneToPeerId(phone);
+      const displayName = customName || formatPhoneDisplay(phone);
+      const chat = ensureContact(peerId, displayName, undefined, phone);
+      document.getElementById('new-chat-modal').classList.add('hidden');
+      document.getElementById('new-contact-phone').value = '';
+      document.getElementById('new-contact-name').value = '';
+      openChat(chat.id);
+    });
+
+    document.getElementById('new-group-btn').addEventListener('click', () => {
+      const box = document.getElementById('group-members-checklist');
+      const contacts = state.chats.filter(c => !c.isGroup);
+      box.innerHTML = contacts.map(c => `
+        <label class="flex items-center gap-2.5 p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer text-sm">
+          <input type="checkbox" value="${escapeHtml(c.id)}" data-name="${escapeHtml(c.name)}" class="group-member-cb accent-[#00a884] w-4 h-4" />
+          <span>${escapeHtml(c.name)}${c.phone ? ` <span class="text-xs font-mono opacity-65">(${escapeHtml(c.phone)})</span>` : ''}</span>
+        </label>
+      `).join('') || '<div class="text-xs text-wa-mutedDark p-2">Kişi listesi boş, aşağıdan 10 haneli numara ekleyebilirsiniz.</div>';
+      document.getElementById('new-group-modal').classList.remove('hidden');
+    });
+    document.getElementById('close-new-group-btn').addEventListener('click', () => {
+      document.getElementById('new-group-modal').classList.add('hidden');
+    });
+    document.getElementById('create-group-confirm-btn').addEventListener('click', () => {
+      const gName = document.getElementById('new-group-name').value.trim();
+      if (!gName) {
+        showToast('Lütfen bir grup adı girin.', 'error');
+        return;
+      }
+      const checkedBoxes = Array.from(document.querySelectorAll('.group-member-cb:checked'));
+      const selectedNames = checkedBoxes.map(cb => cb.dataset.name);
+      const selectedPeerIds = checkedBoxes.map(cb => cb.value);
+
+      const rawExtras = document.getElementById('new-group-extra').value.split(',').map(s => s.trim()).filter(Boolean);
+      const validExtraPhones = [];
+      for (const item of rawExtras) {
+        const p = cleanPhoneDigits(item);
+        if (!isValidTenDigitPhone(p)) {
+          showToast(`Geçersiz numara: "${item}". Numaralar 5 ile başlayan 10 haneli olmalıdır.`, 'error');
+          return;
+        }
+        validExtraPhones.push(p);
+      }
+
+      const extraPeerIds = validExtraPhones.map(p => phoneToPeerId(p));
+      const extraLabels = validExtraPhones.map(p => formatPhoneDisplay(p));
+
+      const memberPeerIds = Array.from(new Set([...selectedPeerIds, ...extraPeerIds]));
+      const memberLabels = Array.from(new Set([...selectedNames, ...extraLabels, state.user.name]));
+      const groupId = 'grp-' + slugifyName(gName) + '-' + Date.now();
+
+      state.chats.unshift({
+        id: groupId,
+        name: gName,
+        color: '#008069',
+        about: 'Grup Sohbeti',
+        isGroup: true,
+        members: memberLabels,
+        memberPeerIds,
+        isOnline: true,
+        unread: 0,
+        lastSeen: `${memberLabels.length} üye`
+      });
+      state.messages[groupId] = [{
+        id: 'm_' + Date.now(),
+        sender: 'them',
+        senderName: 'Sistem',
+        text: `"${gName}" grubu oluşturuldu. Üyeler: ${memberLabels.join(', ')}`,
+        time: nowTime(),
+        status: 'read'
+      }];
+      document.getElementById('new-group-name').value = '';
+      document.getElementById('new-group-extra').value = '';
+      document.getElementById('new-group-modal').classList.add('hidden');
+      openChat(groupId);
+      showToast(`"${gName}" grubu oluşturuldu!`, 'success');
+    });
+
+    document.getElementById('close-status-modal-btn').addEventListener('click', () => {
+      document.getElementById('status-modal').classList.add('hidden');
+    });
+    document.getElementById('publish-status-btn').addEventListener('click', () => {
+      const txt = document.getElementById('status-text-input').value.trim();
+      if (!txt) return;
+      state.statuses.unshift({
+        id: 's_' + Date.now(),
+        name: state.user.name + ' (Siz)',
+        color: sanitizeColor(state.user.color),
+        photo: sanitizeImageUrl(state.user.photo),
+        text: txt,
+        time: 'Az önce'
+      });
+      document.getElementById('status-text-input').value = '';
+      document.getElementById('status-modal').classList.add('hidden');
+      renderSidebar();
+      showToast('Durumunuz paylaşıldı!', 'success');
+    });
+
+    function updateSettingsAvatarPreview() {
+      const prev = document.getElementById('settings-avatar-preview');
+      const nameVal = document.getElementById('settings-name-input').value.trim() || state.user.name;
+      prev.style.backgroundColor = sanitizeColor(state.user.color);
+      prev.innerHTML = renderAvatarContent(nameVal, settingsTempPhoto);
+      document.getElementById('clear-settings-photo-btn').classList.toggle('hidden', !settingsTempPhoto);
+    }
+
+    function openSettings() {
+      settingsTempPhoto = sanitizeImageUrl(state.user.photo);
+      document.getElementById('settings-phone-display').textContent = formatPhoneDisplay(state.user.phone);
+      document.getElementById('settings-peer-id').textContent = `Peer ID: ${state.user.peerId}`;
+      document.getElementById('settings-name-input').value = state.user.name;
+      document.getElementById('settings-about-input').value = state.user.about;
+      document.getElementById('wallpaper-select').value = state.wallpaper || 'classic';
+      document.getElementById('read-receipts-toggle').checked = !!state.readReceipts;
+      updateSettingsAvatarPreview();
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+    document.getElementById('settings-btn').addEventListener('click', openSettings);
+    document.getElementById('open-profile-btn').addEventListener('click', openSettings);
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      document.getElementById('settings-modal').classList.add('hidden');
+    });
+    document.getElementById('settings-photo-input').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      readImageFile(file, MAX_IMAGE_BYTES, (imgData) => {
+        settingsTempPhoto = imgData;
+        updateSettingsAvatarPreview();
+      });
+      e.target.value = '';
+    });
+    document.getElementById('clear-settings-photo-btn').addEventListener('click', () => {
+      settingsTempPhoto = null;
+      updateSettingsAvatarPreview();
+    });
+    document.getElementById('copy-peer-id-btn').addEventListener('click', () => {
+      const val = state.user.phone;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = val;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        tmp.remove();
+      }
+      showToast('Numaranız kopyalandı!', 'success');
+    });
+    document.getElementById('save-settings-btn').addEventListener('click', () => {
+      const newName = document.getElementById('settings-name-input').value.trim();
+      if (newName) state.user.name = newName;
+      state.user.about = document.getElementById('settings-about-input').value.trim();
+      state.user.photo = sanitizeImageUrl(settingsTempPhoto);
+      state.wallpaper = document.getElementById('wallpaper-select').value;
+      state.readReceipts = document.getElementById('read-receipts-toggle').checked;
+      applyWallpaper();
+
+      const uAvatar = document.getElementById('user-avatar');
+      uAvatar.style.backgroundColor = sanitizeColor(state.user.color);
+      uAvatar.innerHTML = renderAvatarContent(state.user.name, state.user.photo);
+      document.getElementById('user-name-header').textContent = state.user.name;
+
+      broadcastProfileUpdate();
+      if (state.activeChatId) {
+        const activeChat = state.chats.find(c => c.id === state.activeChatId);
+        if (activeChat) openChat(activeChat.id);
+      }
+      renderSidebar();
+      document.getElementById('settings-modal').classList.add('hidden');
+      showToast('Ayarlar kaydedildi.', 'success');
+    });
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      if (presenceInterval) { clearInterval(presenceInterval); presenceInterval = null; }
+      clearPeerConnections();
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      state = createFreshState();
+      location.reload();
+    });
+
+    document.getElementById('start-voice-call-btn').addEventListener('click', () => {
+      if (state.activeChatId) startCall(state.activeChatId, false);
+    });
+    document.getElementById('start-video-call-btn').addEventListener('click', () => {
+      if (state.activeChatId) startCall(state.activeChatId, true);
+    });
+    document.getElementById('minimize-call-btn').addEventListener('click', minimizeCallToChat);
+    document.getElementById('return-to-call-btn').addEventListener('click', restoreCallFromBanner);
+    document.getElementById('banner-end-call-btn').addEventListener('click', () => endCall(false));
+    document.getElementById('end-call-btn').addEventListener('click', () => endCall(false));
+    document.getElementById('toggle-mic-btn').addEventListener('click', () => {
+      isMicMuted = !isMicMuted;
+      if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMicMuted);
+      syncMuteCamButtonVisuals();
+      showToast(isMicMuted ? 'Mikrofon kapatıldı.' : 'Mikrofon açıldı.', 'info');
+    });
+    document.getElementById('toggle-cam-btn').addEventListener('click', () => {
+      isCamOff = !isCamOff;
+      if (localStream) localStream.getVideoTracks().forEach(t => t.enabled = !isCamOff);
+      syncMuteCamButtonVisuals();
+      showToast(isCamOff ? 'Kamera kapatıldı.' : 'Kamera açıldı.', 'info');
+    });
+
+    document.getElementById('quick-logout-btn').addEventListener('click', () => {
+      if (presenceInterval) { clearInterval(presenceInterval); presenceInterval = null; }
+      clearPeerConnections();
+      if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+      regPhoto = null;
+      settingsTempPhoto = null;
+      state = createFreshState();
+      window.resetSmsAuthSteps?.();
+      updateRegAvatarPreview();
+      updateRegPhoneHint();
+      document.getElementById('settings-modal').classList.add('hidden');
+      document.getElementById('active-chat-view').classList.add('hidden');
+      document.getElementById('empty-chat-state').classList.remove('hidden');
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      document.getElementById('reg-phone-input').value = '';
+      document.getElementById('reg-name-input').value = '';
+    });
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
